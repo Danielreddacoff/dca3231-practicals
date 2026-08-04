@@ -9,6 +9,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         project:
           - "Practical 1/MapIntent"
@@ -27,16 +28,23 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Generate Gradle wrapper
-        working-directory: ${{ matrix.project }}
-        run: gradle wrapper --gradle-version 8.2
+      - name: Accept licenses and install SDK components
+        run: |
+          yes | sdkmanager --licenses || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Setup Gradle 8.2
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.2
 
       - name: Build debug APK
         working-directory: ${{ matrix.project }}
-        run: ./gradlew assembleDebug --stacktrace
+        run: gradle assembleDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: apk-${{ strategy.job-index }}
           path: ${{ matrix.project }}/app/build/outputs/apk/debug/*.apk
+          
